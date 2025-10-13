@@ -2,7 +2,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/cart.css";
-import { useCart } from "../context/cartContext.jsx";
+import { useCart } from "../context/CartContext.jsx";
 
 const Cart = () => {
   const { cart, removeFromCart, updateQuantity, getTotalPrice } = useCart();

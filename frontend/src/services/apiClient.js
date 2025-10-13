@@ -1,6 +1,8 @@
 // src/services/apiClient.js
 import axios from "axios";
 
+
+
 // ✅ Base URL of your Laravel backend API
 // Make sure this matches your Laravel .env APP_URL (e.g., http://127.0.0.1:8000)
 const apiClient = axios.create({
@@ -19,5 +21,6 @@ apiClient.interceptors.request.use((config) => {
   }
   return config;
 });
+
 
 export default apiClient;

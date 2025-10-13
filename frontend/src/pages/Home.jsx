@@ -48,6 +48,7 @@ const Home = () => {
     setFiltered(result);
   }, [search, tshirts]);
 
+
   return (
     <div className="home-container">
       <h1 className="page-title">🛍️ T-Shirt Collection</h1>
