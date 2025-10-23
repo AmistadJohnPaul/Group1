@@ -10,39 +10,38 @@ class Order extends Model
     use HasFactory;
 
     /**
-     * ✅ Table name
-     * Laravel automatically assumes this model uses the `orders` table.
+     * Table name (optional if it matches 'orders').
      */
     protected $table = 'orders';
 
     /**
-     * ✅ Columns that can be mass-assigned
+     * Fields that can be mass-assigned.
      */
     protected $fillable = [
         'user_id',
+        
+        'quantity',
         'total_price',
         'status',
     ];
 
     /**
-     * ✅ Relationships
-     * An Order belongs to one User.
-     * Each Order can have many OrderItems.
-     * Each Order can have one Payment.
+     * 🧍‍♂️ Each order belongs to one user.
      */
     public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    public function orderItems()
-    {
-        return $this->hasMany(OrderItem::class);
-    }
-
-    public function payment()
-    {
-        return $this->hasOne(Payment::class);
-    }
-
+    /**
+     * 👕 Each order belongs to one T-shirt.
+     */
+ public function items()
+{
+ return $this->hasMany(OrderItem::class, 'order_id');
+}
+public function orderItems()
+{
+    return $this->hasMany(OrderItem::class, 'order_id');
+}
 }

@@ -21,7 +21,7 @@ class OrderItem extends Model
      */
     protected $fillable = [
         'order_id',
-        't_shirt_id',
+        'tshirt_id',
         'quantity',
         'price',
     ];
@@ -37,6 +37,6 @@ class OrderItem extends Model
 
     public function tShirt()
     {
-        return $this->belongsTo(TShirt::class, 't_shirt_id');
+        return $this->belongsTo(TShirt::class, 'tshirt_id');
     }
 }

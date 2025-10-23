@@ -5,35 +5,34 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class TShirt extends Model
+class Tshirt extends Model
 {
     use HasFactory;
 
     /**
-     * ✅ Table name (optional if it matches the plural form of the model)
-     * Laravel will automatically map this model to the `t_shirts` table.
+     * The table associated with the model.
+     * (Optional if your table name is 'tshirts')
      */
-    protected $table = 't_shirts';
+    protected $table = 'tshirts';
 
     /**
-     * ✅ Columns that can be mass assigned.
-     * These are the fields you can safely insert/update using create() or update().
+     * The attributes that are mass assignable.
      */
     protected $fillable = [
         'name',
         'description',
-        'size',
         'price',
-        'stock',
-        'image_url',
+        'size',
+          'category',
+        'image',
     ];
 
     /**
-     * ✅ Relationships
-     * A T-Shirt can belong to many order items (many-to-many through order_items).
+     * Example of an accessor (optional)
+     * It automatically adds full URL path to the image.
      */
-    public function orderItems()
+    public function getImageUrlAttribute()
     {
-        return $this->hasMany(OrderItem::class);
+        return asset('storage/' . $this->image);
     }
 }

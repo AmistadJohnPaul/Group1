@@ -1,99 +1,108 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\API;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Order;
-use App\Models\OrderItem;
-use App\Models\TShirt;
+use App\Models\Cart;
 use Illuminate\Support\Facades\Auth;
 
 class OrderController extends Controller
 {
-    // ✅ Create a new order (Checkout)
-    public function store(Request $request)
-    {
-        $request->validate([
-            'items' => 'required|array',
-            'items.*.t_shirt_id' => 'required|exists:t_shirts,id',
-            'items.*.quantity' => 'required|integer|min:1',
-            'total_price' => 'required|numeric|min:0',
-            'payment_method' => 'required|string',
-        ]);
+    /**
+     * Show the checkout page with the user's cart items.
+     */
+   public function checkout()
+{
+    $user = Auth::user();
 
-        // 🧍 Get the logged-in user
+    if (!$user) {
+        return redirect()->route('login')->with('error', 'Please log in to continue.');
+    }
+
+    // Fetch cart items for the logged-in user
+    $cartItems = $user->cartItems()->with('tshirt')->get();
+
+    // If cart is empty, redirect back to cart page
+    if ($cartItems->isEmpty()) {
+        return redirect()->route('cart.index')->with('error', 'Your cart is empty!');
+    }
+
+    // Calculate total amount
+    $totalAmount = $cartItems->sum(fn($item) => $item->tshirt->price * $item->quantity);
+
+    // Return checkout view
+    return view('user.checkout', compact('cartItems', 'totalAmount'));
+}
+    /**
+     * Process checkout: convert cart items to orders.
+     */
+    public function process(Request $request)
+    {
         $user = Auth::user();
 
-        // 💾 Create order
-        $order = Order::create([
-            'user_id' => $user->id,
-            'total_price' => $request->total_price,
-            'status' => 'pending', // initial order status
-        ]);
-
-        // 💾 Create order items
-        foreach ($request->items as $item) {
-            $tshirt = TShirt::find($item['t_shirt_id']);
-            if ($tshirt) {
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    't_shirt_id' => $tshirt->id,
-                    'quantity' => $item['quantity'],
-                    'price' => $tshirt->price,
-                ]);
-
-                // 🧮 Decrease stock after order
-                $tshirt->decrement('stock', $item['quantity']);
-            }
+        if (!$user) {
+            return redirect()->route('login')->with('error', 'Please log in first.');
         }
 
-        return response()->json([
-            'message' => 'Order placed successfully!',
-            'order' => $order->load('items'),
-        ], 201);
+        $cartItems = Cart::where('user_id', $user->id)->with('tshirt')->get();
+
+        if ($cartItems->isEmpty()) {
+            return redirect()->route('cart.index')->with('error', 'Your cart is empty!');
+        }
+
+        $totalAmount = 0;
+
+        foreach ($cartItems as $item) {
+            $subtotal = $item->tshirt->price * $item->quantity;
+            $totalAmount += $subtotal;
+
+            Order::create([
+                'user_id' => $user->id,
+                'tshirt_id' => $item->tshirt_id,
+                'quantity' => $item->quantity,
+                'total_price' => $subtotal,
+                'status' => 'Paid',
+            ]);
+        }
+
+        // Clear the cart
+        Cart::where('user_id', $user->id)->delete();
+
+        return redirect()->route('orders.history')->with('success', 'Order placed successfully!');
     }
 
-    // ✅ Get all orders (Admin view)
-    public function index()
+    /**
+     * Show all orders for the logged-in user (Order History).
+     */
+    public function history()
     {
-        $orders = Order::with(['user', 'items.tShirt'])->get();
-        return response()->json($orders);
-    }
-
-    // ✅ Get orders for the logged-in user
-    public function userOrders()
-    {
-        $user = Auth::user();
-        $orders = Order::where('user_id', $user->id)
-            ->with('items.tShirt')
+        $orders = Order::where('user_id', Auth::id())
+            ->with('tshirt')
+            ->orderBy('created_at', 'desc')
             ->get();
 
-        return response()->json($orders);
+        return view('user.history', compact('orders'));
     }
 
-    // ✅ Update order status (Admin only)
-    public function updateStatus(Request $request, $id)
+    
+    /**
+     * API version (optional) — return orders as JSON.
+     */
+    public function index()
     {
-        $request->validate([
-            'status' => 'required|string|in:pending,processing,completed,cancelled',
-        ]);
+        $user = Auth::user();
 
-        $order = Order::findOrFail($id);
-        $order->status = $request->status;
-        $order->save();
+        if (!$user) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
 
-        return response()->json([
-            'message' => 'Order status updated successfully!',
-            'order' => $order
-        ]);
-    }
+        $orders = Order::where('user_id', $user->id)
+            ->with('tshirt')
+            ->orderBy('created_at', 'desc')
+            ->get();
 
-    // ✅ Delete an order (optional)
-    public function destroy($id)
-    {
-        $order = Order::findOrFail($id);
-        $order->delete();
-
-        return response()->json(['message' => 'Order deleted successfully.']);
+        return response()->json(['orders' => $orders], 200);
     }
 }
